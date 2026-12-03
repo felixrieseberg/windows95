@@ -39,9 +39,10 @@ jobs:
           arch: ia32
         - os: ubuntu-latest
           arch: armv7l
-        # Publishing artifacts for multiple Windows architectures has
-        # a bug which can cause the wrong architecture to be downloaded
-        # for an update, so until that is fixed, only build Windows x64
+        - os: windows-11-arm
+          arch: arm64
+        # Windows arm64 is built natively on windows-11-arm (above)
+        # instead of cross-compiling on windows-latest
         exclude:
         - os: windows-latest
           arch: arm64
@@ -60,7 +61,7 @@ jobs:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
       - name: Set up Azure Trusted Signing
-        if: matrix.os == 'windows-latest' && startsWith(github.ref, 'refs/tags/')
+        if: startsWith(matrix.os, 'windows') && startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
           nuget install Microsoft.Trusted.Signing.Client -Version 1.0.60 -OutputDirectory . -NonInteractive
@@ -69,14 +70,14 @@ jobs:
           echo "AZURE_CODE_SIGNING_DLIB=$((Resolve-Path 'Microsoft.Trusted.Signing.Client.1.0.60/bin/x64/Azure.CodeSigning.Dlib.dll').Path)" >> $env:GITHUB_ENV
       - name: Download disk image (ps1)
         run: tools/download-disk.ps1
-        if: matrix.os == 'windows-latest' && startsWith(github.ref, 'refs/tags/')
+        if: startsWith(matrix.os, 'windows') && startsWith(github.ref, 'refs/tags/')
         env:
           DISK_REPO: ${{ vars.DISK_REPO }}
           DISK_TAG: ${{ vars.DISK_TAG }}
           GH_TOKEN: ${{ secrets.IMAGES_REPO_TOKEN }}
       - name: Download disk image (sh)
         run: chmod +x tools/download-disk.sh && ./tools/download-disk.sh
-        if: matrix.os != 'windows-latest' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !startsWith(matrix.os, 'windows') && startsWith(github.ref, 'refs/tags/') }}
         env:
           DISK_REPO: ${{ vars.DISK_REPO }}
           DISK_TAG: ${{ vars.DISK_TAG }}
