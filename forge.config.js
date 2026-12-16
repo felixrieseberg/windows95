@@ -111,7 +111,14 @@ module.exports = {
     },
     {
       name: '@electron-forge/maker-rpm',
-      platforms: ['linux']
+      platforms: ['linux'],
+      config: {
+        options: {
+          scripts: {
+            post: path.resolve(__dirname, 'tools', 'rpm-post-install.sh')
+          }
+        }
+      }
     }
   ]
 };
